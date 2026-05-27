@@ -1,0 +1,1035 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PAKT: Physically-Aligned Kinesthetic Teaching</title>
+    <meta
+      name="description"
+      content="PAKT project page for a kinesthetic teaching and control-stack framework for contact-rich robot reinforcement learning."
+    >
+    <link rel="stylesheet" href="styles.css?v=contributions-three-20260522">
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="#top">PAKT</a>
+      <nav aria-label="Primary navigation">
+        <a href="#abstract">Abstract</a>
+        <a href="#video">Video</a>
+        <a href="#contributions">Contributions</a>
+        <a href="#setup">Setup</a>
+        <a href="#results">Results</a>
+        <a href="#stack">Demos</a>
+      </nav>
+    </header>
+
+    <main id="top">
+      <section class="hero" aria-labelledby="hero-title">
+        <canvas id="hero-canvas" aria-hidden="true"></canvas>
+        <div class="hero-content">
+          <h1 id="hero-title">PAKT: Physically-Aligned Kinesthetic Teaching for Reinforcement Learning</h1>
+          <p class="hero-copy">
+            A kinesthetic teaching interface and high-frequency controller stack for contact-rich
+            real-world reinforcement learning.
+          </p>
+          <div class="hero-actions" aria-label="Project links">
+            <a class="button" href="resources/corl_main.pdf" target="_blank" rel="noreferrer">Paper PDF</a>
+          </div>
+        </div>
+      </section>
+
+      <section id="abstract" class="section abstract-section" aria-labelledby="abstract-title">
+        <div class="abstract-statement">
+          <h2 id="abstract-title">Abstract</h2>
+          <p>
+            Real-world reinforcement learning systems still struggle with contact-rich industrial
+            manipulation, where tasks require micrometer-level precision, high success rates,
+            human-level cycle times, and guidance that operators can provide safely and intuitively.
+          </p>
+          <p>
+            PAKT combines constrained kinesthetic teaching with a reference-generator and
+            high-frequency impedance-control stack so human demonstrations remain feasible for
+            the learned policy. Across four insertion and assembly benchmarks, it reduces cycle
+            time by 23-48% and human intervention by 60-85%.
+          </p>
+        </div>
+      </section>
+
+      <section id="video" class="section video-section">
+        <div class="section-heading">
+          <h2>Video</h2>
+          <p>Project video showing the PAKT workflow for contact-rich robot learning.</p>
+        </div>
+        <figure class="video-figure">
+          <video controls preload="metadata" playsinline src="resources/pakt_video.mp4">
+            Your browser does not support embedded video. The project video is available as resources/pakt_video.mp4.
+          </video>
+          <figcaption>
+            PAKT combines direct kinesthetic guidance with the same constrained execution stack used by the learned policy.
+          </figcaption>
+        </figure>
+      </section>
+
+      <section id="contributions" class="section contributions-section">
+        <div class="section-heading">
+          <h2>Contributions</h2>
+          <p>Concrete system contributions for physically aligned kinesthetic teaching in real-world reinforcement learning.</p>
+        </div>
+        <div class="overview-grid contributions-grid">
+          <article>
+            <h3>Policy-feasible kinesthetic teaching</h3>
+            <p>
+              Operator-applied forces are routed through constrained admittance control, allowing
+              direct physical guidance while shaping demonstrations with the same action
+              parameterization and motion limits used during autonomous rollout.
+            </p>
+          </article>
+          <article>
+            <h3>High-frequency execution stack</h3>
+            <p>
+              Cartesian delta commands are issued at policy rate, shaped by a third-order reference
+              generator, and tracked by a compensated 1 kHz Cartesian impedance controller.
+            </p>
+          </article>
+          <article>
+            <h3>Real-world ablation and evaluation</h3>
+            <p>
+              The evaluation separates controller-stack effects from kinesthetic-guidance effects
+              across four contact-rich insertion and industrial assembly tasks.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section id="stack" class="section stack-section policy-stack-section">
+        <div class="section-heading">
+          <h2>Control Path</h2>
+          <p>Switch between a sampled policy target and sinusoidal human-input wrench, then inspect how the selected signal passes through reference generation, impedance control, and the simulated end effector.</p>
+        </div>
+        <div class="signal-chain" data-input-mode="policy" aria-label="Interactive control-path signal diagram">
+          <div class="signal-plot-card policy-signal">
+            <div class="signal-plot-header">
+              <h3>Policy signal</h3>
+            </div>
+            <canvas id="policy-input-canvas" aria-label="Sampled sinusoidal policy target"></canvas>
+            <div class="block-controls" aria-label="Policy signal parameters">
+              <label><span>Amplitude A</span><strong data-signal-value="amplitude"></strong><input data-signal-param="amplitude" type="range" min="0.01" max="0.2" step="0.005" value="0.16"></label>
+              <label><span>Signal frequency f</span><strong data-signal-value="signalHz"></strong><input data-signal-param="signalHz" type="range" min="0.05" max="2" step="0.01" value="0.45"></label>
+              <label><span>Policy rate</span><strong data-signal-value="policyHz"></strong><input data-signal-param="policyHz" type="range" min="1" max="30" step="1" value="10"></label>
+            </div>
+          </div>
+
+          <div class="signal-plot-card external-signal">
+            <div class="signal-plot-header">
+              <h3>External wrench</h3>
+            </div>
+            <canvas id="external-force-canvas" aria-label="Sinusoidal external wrench input"></canvas>
+            <div class="block-controls" aria-label="External wrench parameters">
+              <label><span>Force amplitude</span><strong data-signal-value="forceAmplitude"></strong><input data-signal-param="forceAmplitude" type="range" min="0" max="40" step="1" value="12"></label>
+              <label><span>Force frequency</span><strong data-signal-value="forceHz"></strong><input data-signal-param="forceHz" type="range" min="0.05" max="2" step="0.01" value="0.45"></label>
+            </div>
+          </div>
+
+          <div class="external-admittance-arrow flow-arrow" aria-hidden="true">→</div>
+
+          <article class="signal-block admittance-block equation-block" data-equation-block>
+            <div class="signal-block-header">
+              <h3>Admittance Controller</h3>
+            </div>
+            <div class="equation-popover" id="admittance-equation" role="region" aria-label="Admittance controller equation">
+              <p class="equation-title">Admittance controller</p>
+              <div class="equation-scroll">
+                <math display="block" aria-label="x double dot sub ad equals M sub a inverse times f external minus D sub a x dot sub ad minus K sub a x tilde sub ad">
+                  <mrow>
+                    <msub>
+                      <mover><mi mathvariant="bold">x</mi><mo>&#x00A8;</mo></mover>
+                      <mtext>ad</mtext>
+                    </msub>
+                    <mo>=</mo>
+                    <msup>
+                      <msub><mi>M</mi><mi>a</mi></msub>
+                      <mrow><mo>-</mo><mn>1</mn></mrow>
+                    </msup>
+                    <mo>(</mo>
+                    <msub><mi mathvariant="bold">f</mi><mtext>ext</mtext></msub>
+                    <mo>-</mo>
+                    <msub><mi>D</mi><mi>a</mi></msub>
+                    <msub>
+                      <mover><mi mathvariant="bold">x</mi><mo>&#x02D9;</mo></mover>
+                      <mtext>ad</mtext>
+                    </msub>
+                    <mo>-</mo>
+                    <msub><mi>K</mi><mi>a</mi></msub>
+                    <msub>
+                      <mover><mi mathvariant="bold">x</mi><mo>&#x02DC;</mo></mover>
+                      <mtext>ad</mtext>
+                    </msub>
+                    <mo>)</mo>
+                  </mrow>
+                </math>
+                <math display="block" aria-label="admittance pose error equals logarithm of T ad T end effector inverse">
+                  <mrow>
+                    <msub><mi mathvariant="bold">e</mi><mtext>ad</mtext></msub>
+                    <mo>=</mo>
+                    <mtext>Log</mtext>
+                    <mo>(</mo>
+                    <msub><mi mathvariant="bold">T</mi><mtext>ad</mtext></msub>
+                    <msubsup>
+                      <mi mathvariant="bold">T</mi>
+                      <mtext>EE</mtext>
+                      <mrow><mo>-</mo><mn>1</mn></mrow>
+                    </msubsup>
+                    <mo>)</mo>
+                  </mrow>
+                </math>
+                <math display="block" aria-label="admittance twist and pose integration">
+                  <mrow>
+                    <msub>
+                      <mover><mi mathvariant="bold">x</mi><mo>&#x02D9;</mo></mover>
+                      <mtext>ad</mtext>
+                    </msub>
+                    <mo>=</mo>
+                    <mo>&#x222B;</mo>
+                    <msub>
+                      <mover><mi mathvariant="bold">x</mi><mo>&#x00A8;</mo></mover>
+                      <mtext>ad</mtext>
+                    </msub>
+                    <mi>d</mi><mi>t</mi>
+                    <mo>,</mo>
+                    <mspace width="0.8em"></mspace>
+                    <msub><mi mathvariant="bold">T</mi><mtext>ad</mtext></msub>
+                    <mo>=</mo>
+                    <mtext>exp</mtext>
+                    <mo>(</mo>
+                    <mover><mi mathvariant="bold">V</mi><mo>^</mo></mover>
+                    <mi>&Delta;</mi><mi>t</mi>
+                    <mo>)</mo>
+                    <msubsup>
+                      <mi mathvariant="bold">T</mi>
+                      <mtext>ad</mtext>
+                      <mtext>prev</mtext>
+                    </msubsup>
+                    <mo>,</mo>
+                    <mspace width="0.8em"></mspace>
+                    <mover><mi mathvariant="bold">V</mi><mo>^</mo></mover>
+                    <mo>=</mo>
+                    <mo>[</mo>
+                    <mtable>
+                      <mtr>
+                        <mtd>
+                          <msub>
+                            <mrow>
+                              <mo>[</mo>
+                              <mi mathvariant="bold">&omega;</mi>
+                              <mo>]</mo>
+                            </mrow>
+                            <mi>x</mi>
+                          </msub>
+                        </mtd>
+                        <mtd><mi mathvariant="bold">v</mi></mtd>
+                      </mtr>
+                      <mtr>
+                        <mtd><mn>0</mn></mtd>
+                        <mtd><mn>0</mn></mtd>
+                      </mtr>
+                    </mtable>
+                    <mo>]</mo>
+                  </mrow>
+                </math>
+              </div>
+              <p class="equation-note">Paper notation: K_a is set to 0 for free Cartesian guiding.</p>
+            </div>
+            <div class="block-controls" aria-label="Admittance controller parameters">
+              <label><span>Admittance mass</span><strong data-signal-value="admittanceMass"></strong><input data-signal-param="admittanceMass" type="range" min="0.2" max="20" step="0.1" value="5"></label>
+              <label><span>Admittance damping</span><strong data-signal-value="admittanceDamping"></strong><input data-signal-param="admittanceDamping" type="range" min="0" max="250" step="1" value="80"></label>
+              <label><span>Admittance stiffness</span><strong data-signal-value="admittanceStiffness"></strong><input data-signal-param="admittanceStiffness" type="range" min="0" max="3000" step="25" value="0"></label>
+            </div>
+          </article>
+
+          <article class="signal-block signal-switch-block">
+            <div class="signal-block-header">
+              <h3>Switch</h3>
+            </div>
+            <button class="signal-switch" type="button" data-signal-mode-toggle aria-pressed="false">
+              <span>Selected</span>
+              <strong data-signal-mode-label>Policy</strong>
+            </button>
+          </article>
+
+          <div class="switch-input-connector policy-to-switch" aria-hidden="true"></div>
+          <div class="switch-input-connector admittance-to-switch" aria-hidden="true"></div>
+
+          <div class="switch-reference-arrow flow-arrow" aria-hidden="true">→</div>
+
+          <article class="signal-block reference-block equation-block" data-equation-block>
+            <div class="signal-block-header">
+              <h3>Reference Generator</h3>
+            </div>
+            <div class="equation-popover" id="reference-equation" role="region" aria-label="Reference generator equations">
+              <p class="equation-title">Reference generator</p>
+              <div class="equation-scroll">
+                <math display="block" aria-label="policy command pose composition twist estimate and zero acceleration">
+                  <mrow>
+                    <msub><mi mathvariant="bold">T</mi><mi>&pi;</mi></msub>
+                    <mo>=</mo>
+                    <msub><mi mathvariant="bold">T</mi><mtext>EE</mtext></msub>
+                    <msub><mi mathvariant="bold">T</mi><mi>a</mi></msub>
+                    <mo>,</mo>
+                    <mspace width="0.8em"></mspace>
+                    <msub>
+                      <mover><mi mathvariant="bold">x</mi><mo>&#x02D9;</mo></mover>
+                      <mi>&pi;</mi>
+                    </msub>
+                    <mo>=</mo>
+                    <msub><mi>k</mi><mi>v</mi></msub>
+                    <mtext>Log</mtext>
+                    <mo>(</mo>
+                    <msub><mi mathvariant="bold">T</mi><mi>&pi;</mi></msub>
+                    <msubsup>
+                      <mi mathvariant="bold">T</mi>
+                      <mtext>EE</mtext>
+                      <mrow><mo>-</mo><mn>1</mn></mrow>
+                    </msubsup>
+                    <mo>)</mo>
+                    <mo>,</mo>
+                    <mspace width="0.8em"></mspace>
+                    <msub>
+                      <mover><mi mathvariant="bold">x</mi><mo>&#x00A8;</mo></mover>
+                      <mi>&pi;</mi>
+                    </msub>
+                    <mo>=</mo>
+                    <mn>0</mn>
+                  </mrow>
+                </math>
+                <math display="block" aria-label="reference generator desired tuple by guiding mode">
+                  <mrow>
+                    <mo>(</mo>
+                    <msub><mi mathvariant="bold">T</mi><mtext>ref,d</mtext></msub>
+                    <mo>,</mo>
+                    <msub>
+                      <mover><mi mathvariant="bold">x</mi><mo>&#x02D9;</mo></mover>
+                      <mtext>ref,d</mtext>
+                    </msub>
+                    <mo>,</mo>
+                    <msub>
+                      <mover><mi mathvariant="bold">x</mi><mo>&#x00A8;</mo></mover>
+                      <mtext>ref,d</mtext>
+                    </msub>
+                    <mo>)</mo>
+                    <mo>=</mo>
+                    <mo>{</mo>
+                    <mtable>
+                      <mtr>
+                        <mtd>
+                          <mo>(</mo>
+                          <msub><mi mathvariant="bold">T</mi><mtext>ad</mtext></msub>
+                          <mo>,</mo>
+                          <msub>
+                            <mover><mi mathvariant="bold">x</mi><mo>&#x02D9;</mo></mover>
+                            <mtext>ad</mtext>
+                          </msub>
+                          <mo>,</mo>
+                          <msub>
+                            <mover><mi mathvariant="bold">x</mi><mo>&#x00A8;</mo></mover>
+                            <mtext>ad</mtext>
+                          </msub>
+                          <mo>)</mo>
+                        </mtd>
+                        <mtd><mi>&sigma;</mi><mo>=</mo><mn>1</mn></mtd>
+                      </mtr>
+                      <mtr>
+                        <mtd>
+                          <mo>(</mo>
+                          <msub><mi mathvariant="bold">T</mi><mi>&pi;</mi></msub>
+                          <mo>,</mo>
+                          <msub>
+                            <mover><mi mathvariant="bold">x</mi><mo>&#x02D9;</mo></mover>
+                            <mi>&pi;</mi>
+                          </msub>
+                          <mo>,</mo>
+                          <msub>
+                            <mover><mi mathvariant="bold">x</mi><mo>&#x00A8;</mo></mover>
+                            <mi>&pi;</mi>
+                          </msub>
+                          <mo>)</mo>
+                        </mtd>
+                        <mtd><mi>&sigma;</mi><mo>=</mo><mn>0</mn></mtd>
+                      </mtr>
+                    </mtable>
+                  </mrow>
+	                </math>
+                <math display="block" aria-label="general third order reference generator dynamics">
+                  <mrow>
+                    <msub>
+                      <mover><mi mathvariant="bold">x</mi><mo>&#x20DB;</mo></mover>
+                      <mtext>ref</mtext>
+                    </msub>
+                    <mo>=</mo>
+                    <msub><mi>a</mi><mn>2</mn></msub>
+                    <mo>(</mo>
+                    <msub>
+                      <mover><mi mathvariant="bold">x</mi><mo>&#x00A8;</mo></mover>
+                      <mtext>ref,d</mtext>
+                    </msub>
+                    <mo>-</mo>
+                    <msub>
+                      <mover><mi mathvariant="bold">x</mi><mo>&#x00A8;</mo></mover>
+                      <mtext>ref</mtext>
+                    </msub>
+                    <mo>)</mo>
+                    <mo>+</mo>
+                    <msub><mi>a</mi><mn>1</mn></msub>
+                    <mo>(</mo>
+                    <msub>
+                      <mover><mi mathvariant="bold">x</mi><mo>&#x02D9;</mo></mover>
+                      <mtext>ref,d</mtext>
+                    </msub>
+                    <mo>-</mo>
+                    <msub>
+                      <mover><mi mathvariant="bold">x</mi><mo>&#x02D9;</mo></mover>
+                      <mtext>ref</mtext>
+                    </msub>
+                    <mo>)</mo>
+                    <mo>+</mo>
+                    <msub><mi>a</mi><mn>0</mn></msub>
+                    <mtext>Log</mtext>
+                    <mo>(</mo>
+                    <msub><mi mathvariant="bold">T</mi><mtext>ref,d</mtext></msub>
+                    <msubsup>
+                      <mi mathvariant="bold">T</mi>
+                      <mtext>ref</mtext>
+                      <mrow><mo>-</mo><mn>1</mn></mrow>
+                    </msubsup>
+                    <mo>)</mo>
+                  </mrow>
+                </math>
+                <math display="block" aria-label="critically damped third order reference generator dynamics">
+                  <mrow>
+                    <msub>
+                      <mover><mi mathvariant="bold">x</mi><mo>&#x20DB;</mo></mover>
+                      <mtext>ref</mtext>
+                    </msub>
+                    <mo>=</mo>
+                    <msup><mi>&omega;</mi><mn>3</mn></msup>
+                    <mtext>Log</mtext>
+                    <mo>(</mo>
+                    <msub><mi mathvariant="bold">T</mi><mtext>ref,d</mtext></msub>
+                    <msubsup>
+                      <mi mathvariant="bold">T</mi>
+                      <mtext>ref</mtext>
+                      <mrow><mo>-</mo><mn>1</mn></mrow>
+                    </msubsup>
+                    <mo>)</mo>
+                    <mo>+</mo>
+                    <mn>3</mn><msup><mi>&omega;</mi><mn>2</mn></msup>
+                    <mo>(</mo>
+                    <msub>
+                      <mover><mi mathvariant="bold">x</mi><mo>&#x02D9;</mo></mover>
+                      <mtext>ref,d</mtext>
+                    </msub>
+                    <mo>-</mo>
+                    <msub>
+                      <mover><mi mathvariant="bold">x</mi><mo>&#x02D9;</mo></mover>
+                      <mtext>ref</mtext>
+                    </msub>
+                    <mo>)</mo>
+                    <mo>+</mo>
+                    <mn>3</mn><mi>&omega;</mi>
+                    <mo>(</mo>
+                    <msub>
+                      <mover><mi mathvariant="bold">x</mi><mo>&#x00A8;</mo></mover>
+                      <mtext>ref,d</mtext>
+                    </msub>
+                    <mo>-</mo>
+                    <msub>
+                      <mover><mi mathvariant="bold">x</mi><mo>&#x00A8;</mo></mover>
+                      <mtext>ref</mtext>
+                    </msub>
+                    <mo>)</mo>
+                  </mrow>
+                </math>
+                <math display="block" aria-label="reference generator clipping limits">
+                  <mrow>
+                    <msub>
+                      <mover><mi mathvariant="bold">x</mi><mo>&#x20DB;</mo></mover>
+                      <mtext>ref</mtext>
+                    </msub>
+                    <mo>=</mo>
+                    <mtext>clip</mtext>
+                    <mo>(</mo>
+                    <msub>
+                      <mover><mi mathvariant="bold">x</mi><mo>&#x20DB;</mo></mover>
+                      <mtext>ref</mtext>
+                    </msub>
+                    <mo>,</mo>
+                    <msub>
+                      <mover><mi mathvariant="bold">x</mi><mo>&#x20DB;</mo></mover>
+                      <mtext>lim</mtext>
+                    </msub>
+                    <mo>)</mo>
+                    <mo>,</mo>
+                    <mspace width="0.8em"></mspace>
+                    <msub>
+                      <mover><mi mathvariant="bold">x</mi><mo>&#x00A8;</mo></mover>
+                      <mtext>ref</mtext>
+                    </msub>
+                    <mo>=</mo>
+                    <mtext>clip</mtext>
+                    <mo>(</mo>
+                    <msub>
+                      <mover><mi mathvariant="bold">x</mi><mo>&#x00A8;</mo></mover>
+                      <mtext>ref</mtext>
+                    </msub>
+                    <mo>,</mo>
+                    <msub>
+                      <mover><mi mathvariant="bold">x</mi><mo>&#x00A8;</mo></mover>
+                      <mtext>lim</mtext>
+                    </msub>
+                    <mo>)</mo>
+                    <mo>,</mo>
+                    <mspace width="0.8em"></mspace>
+                    <msub>
+                      <mover><mi mathvariant="bold">x</mi><mo>&#x02D9;</mo></mover>
+                      <mtext>ref</mtext>
+                    </msub>
+                    <mo>=</mo>
+                    <mtext>clip</mtext>
+                    <mo>(</mo>
+                    <msub>
+                      <mover><mi mathvariant="bold">x</mi><mo>&#x02D9;</mo></mover>
+                      <mtext>ref</mtext>
+                    </msub>
+                    <mo>,</mo>
+                    <msub>
+                      <mover><mi mathvariant="bold">x</mi><mo>&#x02D9;</mo></mover>
+                      <mtext>lim</mtext>
+                    </msub>
+                    <mo>)</mo>
+                  </mrow>
+                </math>
+              </div>
+              <p class="equation-note">The paper chooses a triple pole at -omega for this critically damped filter.</p>
+            </div>
+            <div class="block-controls" aria-label="Reference generator parameters">
+              <label><span>Bandwidth ω</span><strong data-signal-value="bandwidth"></strong><input data-signal-param="bandwidth" type="range" min="1" max="60" step="0.5" value="30"></label>
+              <label><span>Velocity limit</span><strong data-signal-value="velocityLimit"></strong><input data-signal-param="velocityLimit" type="range" min="0.01" max="0.5" step="0.005" value="0.22"></label>
+              <label><span>Acceleration limit</span><strong data-signal-value="accelerationLimit"></strong><input data-signal-param="accelerationLimit" type="range" min="0.05" max="4" step="0.05" value="2"></label>
+              <label><span>Jerk limit</span><strong data-signal-value="jerkLimit"></strong><input data-signal-param="jerkLimit" type="range" min="100" max="20000" step="100" value="10000"></label>
+            </div>
+          </article>
+
+          <div class="reference-output-arrow flow-arrow" aria-hidden="true">→</div>
+
+          <div class="signal-plot-card reference-signal">
+            <div class="signal-plot-header">
+              <h3>Reference output</h3>
+            </div>
+            <canvas id="reference-output-canvas" aria-label="Reference generator output"></canvas>
+          </div>
+
+          <div class="reference-impedance-arrow flow-arrow" aria-hidden="true">→</div>
+
+          <article class="signal-block impedance-block equation-block" data-equation-block>
+            <div class="signal-block-header">
+              <h3>Impedance Controller</h3>
+            </div>
+            <div class="equation-popover" id="impedance-equation" role="region" aria-label="Impedance controller equation">
+              <p class="equation-title">Impedance controller</p>
+              <div class="equation-scroll">
+                <math display="block" aria-label="impedance controller torque equation from the manuscript">
+                  <mrow>
+                    <msub><mi mathvariant="bold">&tau;</mi><mtext>imp</mtext></msub>
+                    <mo>=</mo>
+                    <msup>
+                      <mrow>
+                        <mi mathvariant="bold">J</mi>
+                        <mo>(</mo>
+                        <mi mathvariant="bold">q</mi>
+                        <mo>)</mo>
+                      </mrow>
+                      <mi>T</mi>
+                    </msup>
+                    <mo>(</mo>
+                    <mi>&Lambda;</mi>
+                    <msub>
+                      <mover><mi mathvariant="bold">x</mi><mo>&#x00A8;</mo></mover>
+                      <mtext>ref</mtext>
+                    </msub>
+                    <mo>+</mo>
+                    <msub><mi mathvariant="bold">D</mi><mi>x</mi></msub>
+                    <mo>(</mo>
+                    <mi>&Lambda;</mi>
+                    <mo>,</mo>
+                    <msub><mi mathvariant="bold">K</mi><mi>x</mi></msub>
+                    <mo>)</mo>
+                    <mover>
+                      <mover><mi mathvariant="bold">x</mi><mo>&#x02D9;</mo></mover>
+                      <mo>&#x02DC;</mo>
+                    </mover>
+                    <mo>+</mo>
+                    <msub><mi mathvariant="bold">K</mi><mi>x</mi></msub>
+                    <mover><mi mathvariant="bold">x</mi><mo>&#x02DC;</mo></mover>
+                    <mo>-</mo>
+                    <mi>&Lambda;</mi>
+                    <mover><mi mathvariant="bold">J</mi><mo>&#x02D9;</mo></mover>
+                    <mo>(</mo>
+                    <mover><mi mathvariant="bold">q</mi><mo>&#x02D9;</mo></mover>
+                    <mo>)</mo>
+                    <mover><mi mathvariant="bold">q</mi><mo>&#x02D9;</mo></mover>
+                    <mo>+</mo>
+                    <mn>0.5</mn>
+                    <mover><mi>&Lambda;</mi><mo>&#x02D9;</mo></mover>
+                    <mover>
+                      <mover><mi mathvariant="bold">x</mi><mo>&#x02D9;</mo></mover>
+                      <mo>&#x02DC;</mo>
+                    </mover>
+                    <mo>)</mo>
+                  </mrow>
+	                </math>
+                <math display="block" aria-label="nullspace controller torque">
+                  <mrow>
+                    <msub><mi mathvariant="bold">&tau;</mi><mtext>null</mtext></msub>
+                    <mo>=</mo>
+                    <mi mathvariant="bold">N</mi>
+                    <mo>(</mo>
+                    <msub><mi mathvariant="bold">D</mi><mtext>null</mtext></msub>
+                    <mover><mover><mi mathvariant="bold">q</mi><mo>&#x02D9;</mo></mover><mo>&#x02DC;</mo></mover>
+                    <mo>+</mo>
+                    <msub><mi mathvariant="bold">K</mi><mtext>null</mtext></msub>
+                    <mover><mi mathvariant="bold">q</mi><mo>&#x02DC;</mo></mover>
+                    <mo>)</mo>
+                  </mrow>
+                </math>
+                <math display="block" aria-label="final desired torque command with compensation">
+                  <mrow>
+                    <msub><mi mathvariant="bold">&tau;</mi><mi>d</mi></msub>
+                    <mo>=</mo>
+                    <msub><mi mathvariant="bold">&tau;</mi><mtext>imp</mtext></msub>
+                    <mo>+</mo>
+                    <msub><mi mathvariant="bold">&tau;</mi><mtext>null</mtext></msub>
+                    <mo>+</mo>
+                    <mi mathvariant="bold">C</mi>
+                    <mo>(</mo>
+                    <mi mathvariant="bold">q</mi>
+                    <mo>,</mo>
+                    <mover><mi mathvariant="bold">q</mi><mo>&#x02D9;</mo></mover>
+                    <mo>)</mo>
+                    <mover><mi mathvariant="bold">q</mi><mo>&#x02D9;</mo></mover>
+                    <mo>+</mo>
+                    <mi mathvariant="bold">g</mi>
+                    <mo>(</mo>
+                    <mi mathvariant="bold">q</mi>
+                    <mo>)</mo>
+                  </mrow>
+                </math>
+                <table class="equation-variants" aria-label="Controller variant equations">
+                  <tbody>
+                    <tr>
+                      <th>C2</th>
+                      <td>
+                        <math display="inline">
+                          <mrow>
+                            <msub><mi mathvariant="bold">f</mi><mtext>imp</mtext></msub>
+                            <mo>=</mo>
+                            <msub><mi mathvariant="bold">D</mi><mi>x</mi></msub>
+                            <mo>(</mo><mi mathvariant="bold">M</mi><mo>,</mo><mi mathvariant="bold">J</mi><mo>)</mo>
+                            <mover><mi mathvariant="bold">x</mi><mo>&#x02D9;</mo></mover>
+                            <mo>+</mo>
+                            <msub><mi mathvariant="bold">K</mi><mi>x</mi></msub>
+                            <mi mathvariant="bold">e</mi>
+                          </mrow>
+                        </math>
+                      </td>
+                    </tr>
+                    <tr>
+                      <th>C3</th>
+                      <td>
+                        <math display="inline">
+                          <mrow>
+                            <msub><mi mathvariant="bold">f</mi><mtext>imp</mtext></msub>
+                            <mo>=</mo>
+                            <msub><mi mathvariant="bold">D</mi><mi>x</mi></msub>
+                            <mover><mi mathvariant="bold">x</mi><mo>&#x02D9;</mo></mover>
+                            <mo>+</mo>
+                            <msub><mi mathvariant="bold">K</mi><mi>x</mi></msub>
+                            <mi mathvariant="bold">e</mi>
+                          </mrow>
+                        </math>
+                      </td>
+                    </tr>
+                    <tr>
+                      <th>C4</th>
+                      <td>
+                        <math display="inline">
+                          <mrow>
+                            <msub><mi mathvariant="bold">f</mi><mtext>imp</mtext></msub>
+                            <mo>=</mo>
+                            <msub><mi mathvariant="bold">D</mi><mi>x</mi></msub>
+                            <mover><mi mathvariant="bold">x</mi><mo>&#x02D9;</mo></mover>
+                            <mo>+</mo>
+                            <msub><mi mathvariant="bold">K</mi><mi>x</mi></msub>
+                            <mi mathvariant="bold">e</mi>
+                            <mo>+</mo>
+                            <mo>&#x222B;</mo>
+                            <msub><mi>k</mi><mi>i</mi></msub>
+                            <mi mathvariant="bold">e</mi>
+                            <mi>d</mi><mi>t</mi>
+                          </mrow>
+                        </math>
+                      </td>
+                    </tr>
+                    <tr>
+                      <th>C5</th>
+                      <td>
+                        <math display="inline">
+                          <mrow>
+                            <msub><mi mathvariant="bold">f</mi><mtext>imp</mtext></msub>
+                            <mo>=</mo>
+                            <msub><mi mathvariant="bold">D</mi><mi>x</mi></msub>
+                            <mover><mi mathvariant="bold">x</mi><mo>&#x02D9;</mo></mover>
+                            <mo>+</mo>
+                            <msub><mi mathvariant="bold">K</mi><mi>x</mi></msub>
+                            <mtext>clip</mtext>
+                            <mo>(</mo>
+                            <mi mathvariant="bold">e</mi>
+                            <mo>,</mo>
+                            <msub><mi mathvariant="bold">e</mi><mtext>lim</mtext></msub>
+                            <mo>)</mo>
+                          </mrow>
+                        </math>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p class="equation-note">Here x tilde = Log(T_ref T_EE^-1), matching the paper's Cartesian pose error.</p>
+            </div>
+            <div class="block-controls" aria-label="Impedance controller parameters">
+              <label><span>Inertia scale</span><strong data-signal-value="cartesianMass"></strong><input data-signal-param="cartesianMass" type="range" min="0.3" max="3" step="0.1" value="1"></label>
+              <label><span>Stiffness Kx</span><strong data-signal-value="stiffness"></strong><input data-signal-param="stiffness" type="range" min="10" max="3000" step="10" value="750"></label>
+              <label><span>Damping ζ</span><strong data-signal-value="dampingFactor"></strong><input data-signal-param="dampingFactor" type="range" min="0.05" max="2" step="0.05" value="0.7"></label>
+            </div>
+          </article>
+
+          <div class="impedance-mass-arrow flow-arrow" aria-hidden="true">→</div>
+
+          <div class="signal-plot-card mass-signal">
+            <div class="signal-plot-header">
+              <h3>End effector trajectory</h3>
+            </div>
+            <canvas id="mass-output-canvas" aria-label="Actual end effector motion after impedance control"></canvas>
+            <div class="block-controls" aria-label="End effector plant parameters">
+              <label><span>Joint torque limit</span><strong data-signal-value="maxJointTorque"></strong><input data-signal-param="maxJointTorque" type="range" min="12" max="87" step="1" value="87"></label>
+              <label><span>Sensor low-pass</span><strong data-signal-value="sensorCutoff"></strong><input data-signal-param="sensorCutoff" type="range" min="10" max="100" step="1" value="35"></label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="trajectory-demo" class="section demo-section">
+        <div class="section-heading">
+          <h2>Controller Comparison</h2>
+          <p>Tracking and contact behavior for sampled motion across the implemented controller variants.</p>
+        </div>
+        <div class="demo-grid">
+          <div class="demo-stage">
+            <div class="trajectory-plot-grid">
+              <canvas id="trajectory-canvas" aria-label="Controller comparison trajectory plot"></canvas>
+              <canvas id="tracking-error-canvas" aria-label="Low-pass x and y tracking error over one period"></canvas>
+            </div>
+            <div class="readout" id="trajectory-readout"></div>
+          </div>
+          <aside class="controls" id="trajectory-controls" aria-label="Controller comparison controls"></aside>
+        </div>
+      </section>
+
+      <section id="guidance-demo" class="section demo-section">
+        <div class="section-heading">
+          <h2>Kinesthetic Guidance</h2>
+          <p>Move the simulated arm directly and inspect how human input is converted into constrained motion.</p>
+        </div>
+        <div class="demo-grid">
+          <div class="demo-stage">
+            <canvas id="guidance-canvas" aria-label="Kinesthetic guidance end effector simulation"></canvas>
+            <div class="readout" id="guidance-readout" hidden></div>
+          </div>
+          <aside class="controls" id="guidance-controls" aria-label="Guidance demo controls"></aside>
+        </div>
+      </section>
+
+      <section id="rl-demo" class="section demo-section rl-demo-section">
+        <div class="section-heading">
+          <h2>RL Reach Training</h2>
+          <p>A simplified in-browser sparse-reward reach task inspired by the RAM training workflow, with replay, demonstrations, and policy-compatible interventions.</p>
+        </div>
+        <div class="demo-grid rl-demo-grid">
+          <div class="demo-stage rl-stage">
+            <div class="rl-top-panel">
+              <div class="rl-state-strip" aria-label="RL reach demo state">
+                <span data-rl-state="mode">idle</span>
+                <span data-rl-state="mixture">waiting for replay</span>
+                <span data-rl-state="intervention">intervention inactive</span>
+              </div>
+              <div class="readout rl-readout" id="rl-readout"></div>
+            </div>
+            <canvas id="rl-reach-canvas" aria-label="RL reach training robot simulation"></canvas>
+            <canvas id="rl-action-canvas" class="rl-action-canvas" aria-label="RL demonstration and intervention action plots"></canvas>
+            <canvas id="rl-learning-canvas" class="rl-learning-canvas" aria-label="RL reach training metric plots"></canvas>
+            <div class="rl-eval-report" id="rl-eval-report" aria-live="polite"></div>
+          </div>
+          <div class="rl-side-panel">
+            <aside class="rl-run-controls" id="rl-run-controls" aria-label="RL reach run controls"></aside>
+            <aside class="rl-joystick-panel" aria-label="SpaceMouse-style joystick intervention controls">
+              <h3>Joystick</h3>
+              <div class="rl-spacemouse" id="rl-spacemouse">
+                <div class="rl-joystick" data-rl-joystick role="application" tabindex="0" aria-label="SpaceMouse-style planar action joystick">
+                  <div class="rl-joystick-axis horizontal" aria-hidden="true"></div>
+                  <div class="rl-joystick-axis vertical" aria-hidden="true"></div>
+                  <div class="rl-joystick-knob" data-rl-joystick-knob aria-hidden="true"></div>
+                </div>
+              </div>
+            </aside>
+            <aside class="controls rl-controls" id="rl-controls" aria-label="RL reach training controls"></aside>
+          </div>
+        </div>
+      </section>
+
+      <section id="setup" class="section setup-section">
+        <div class="section-heading">
+          <h2>Experimental Setup</h2>
+          <p>Hardware, sensing, and task imagery for the four insertion benchmarks.</p>
+        </div>
+        <div class="setup-layout">
+          <figure class="setup-photo">
+            <img src="resources/figures/full_setup.jpg" alt="Franka robot setup across the four insertion tasks">
+            <figcaption>Franka Emika robot with wrist-mounted RealSense cameras across the task setups.</figcaption>
+          </figure>
+          <div class="setup-facts" aria-label="Experimental hardware summary">
+            <div>
+              <strong>Robot</strong>
+              <span>Franka Emika Robot with Franka Hand end effector</span>
+            </div>
+            <div>
+              <strong>Control compute</strong>
+              <span>NVIDIA Jetson Orin AGX running the 1 kHz controller stack</span>
+            </div>
+            <div>
+              <strong>Policy compute</strong>
+              <span>Desktop workstation with NVIDIA RTX 4090 for policy and success classifier</span>
+            </div>
+            <div>
+              <strong>Perception</strong>
+              <span>Two Intel RealSense D405 wrist cameras, downsampled for policy input</span>
+            </div>
+          </div>
+        </div>
+        <div class="task-gallery" aria-label="Insertion task image gallery">
+          <article class="task-card">
+            <img class="task-outline" src="resources/figures/task_peg_outline.png" alt="FMB peg insertion target outline">
+            <div>
+              <h3>FMB Peg</h3>
+              <p>Benchmark peg insertion with the target location outlined.</p>
+            </div>
+            <div class="task-thumbs">
+              <img src="resources/figures/task_peg_above.jpg" alt="FMB peg task from above">
+              <img src="resources/figures/task_peg_inserted.jpg" alt="FMB peg inserted">
+            </div>
+          </article>
+          <article class="task-card">
+            <img class="task-outline" src="resources/figures/task_ram_outline.png" alt="RAM insertion target outline">
+            <div>
+              <h3>RAM Stick</h3>
+              <p>Contact-rich electronics insertion repeated over five random seeds.</p>
+            </div>
+            <div class="task-thumbs">
+              <img src="resources/figures/task_ram_above.jpg" alt="RAM task from above">
+              <img src="resources/figures/task_ram_inserted.jpg" alt="RAM stick inserted">
+            </div>
+          </article>
+          <article class="task-card">
+            <img class="task-outline" src="resources/figures/task_fixture_outline.png" alt="Limit fixture target outline">
+            <div>
+              <h3>Limit Fixture</h3>
+              <p>Industrial fixture assembly with tight final alignment.</p>
+            </div>
+            <div class="task-thumbs">
+              <img src="resources/figures/task_fixture_above.jpg" alt="Limit fixture task from above">
+              <img src="resources/figures/task_fixture_inserted.jpg" alt="Limit fixture inserted">
+            </div>
+          </article>
+          <article class="task-card">
+            <img class="task-outline" src="resources/figures/task_busbar_outline.png" alt="Busbar insertion target outline">
+            <div>
+              <h3>Busbar</h3>
+              <p>Rigid busbar insertion in the same industrial workflow.</p>
+            </div>
+            <div class="task-thumbs">
+              <img src="resources/figures/task_busbar_above.jpg" alt="Busbar task from above">
+              <img src="resources/figures/task_busbar_inserted.jpg" alt="Busbar inserted">
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section id="results" class="section results-section">
+        <div class="section-heading">
+          <h2>Results</h2>
+          <p>Controller behavior is separated from reinforcement-learning outcomes and task-level metrics.</p>
+        </div>
+        <div class="results-layout" aria-label="Reported result figures and tables">
+          <h3 class="result-subsection">Controller behavior</h3>
+          <figure class="result-figure wide">
+            <img src="resources/figures/trajectory_comparison.png" alt="Controller tracking error and contact force comparison">
+            <figcaption>
+              Tracking errors are low-pass filtered at 7 Hz for visibility; the closest ablation preserves similar free-space tracking, while simpler controller variants increase tracking error or rely on clipping that causes lag.
+              In the contact test, the proposed stack yields the smallest peak force overall, whereas simpler variants produce substantially higher reaction forces.
+            </figcaption>
+          </figure>
+          <div class="result-table-card">
+            <h3>Controller Comparison Metrics</h3>
+            <p class="table-note">
+              Tracking traces are low-pass filtered at 7 Hz for visibility. Peak contact force is measured in the 10 Hz command/check protocol used by the controller comparison.
+            </p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Controller</th>
+                  <th>x error [mm]</th>
+                  <th>y error [mm]</th>
+                  <th>z error [mm]</th>
+                  <th>Peak contact force [N]</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>C1: PAKT proposed stack</td><td>16.8</td><td>14.1</td><td>9.6</td><td>22.5</td></tr>
+                <tr><td>C2: no inertia / desired velocity</td><td>16.6</td><td>14.1</td><td>9.6</td><td>33.9</td></tr>
+                <tr><td>C3: manual damping</td><td>24.8</td><td>22.5</td><td>16.2</td><td>46.5</td></tr>
+                <tr><td>C4: integral action</td><td>24.8</td><td>22.4</td><td>16.0</td><td>45.03</td></tr>
+                <tr><td>C5: clipped error</td><td>100.5</td><td>37.2</td><td>16.8</td><td>28.15</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3 class="result-subsection">Learning outcomes</h3>
+          <figure class="result-figure wide">
+            <img src="resources/figures/training_results.png" alt="Reward, cycle time, and intervention rate over training">
+            <figcaption>
+              The curves compare the baseline, the hybrid controller variant, and PAKT across reward, cycle time, and intervention rate; RAM insertion reports mean and standard deviation across five seeds, while the other tasks are single real-world runs.
+              Across tasks, PAKT reduces cycle time by 23-48%, demonstration time by 15-34%, and cumulative interventions by 60-85%.
+            </figcaption>
+          </figure>
+          <div class="result-table-card learning-table-card">
+            <h3>Final Learning Metrics</h3>
+            <p class="table-note">
+              Baseline is HIL-SERL with SpaceMouse. Hybrid uses the PAKT controller stack with SpaceMouse. PAKT uses the proposed controller stack with kinesthetic guidance. RAM reports five random seeds; other tasks are single real-world runs. Cumulative intervention count is the area under the intervention-rate curve.
+            </p>
+            <table>
+              <thead>
+                <tr>
+                  <th rowspan="2">Task</th>
+                  <th colspan="4">Baseline: HIL-SERL + SpaceMouse</th>
+                  <th colspan="4">Hybrid: PAKT controller + SpaceMouse</th>
+                  <th colspan="4">PAKT: controller + kinesthetic guidance</th>
+                </tr>
+                <tr>
+                  <th>Demo time [s]</th>
+                  <th>Success rate</th>
+                  <th>Cycle time [s]</th>
+                  <th>Interventions</th>
+                  <th>Demo time [s]</th>
+                  <th>Success rate</th>
+                  <th>Cycle time [s]</th>
+                  <th>Interventions</th>
+                  <th>Demo time [s]</th>
+                  <th>Success rate</th>
+                  <th>Cycle time [s]</th>
+                  <th>Interventions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Peg</td>
+                  <td>216</td><td>1.0</td><td>3.88</td><td>6276</td>
+                  <td>199</td><td>1.0</td><td>2.25</td><td>2690</td>
+                  <td>183</td><td>1.0</td><td>2.17</td><td>980</td>
+                </tr>
+                <tr>
+                  <td>RAM stick</td>
+                  <td>243</td><td>0.88</td><td>5.2</td><td>8780</td>
+                  <td>219</td><td>0.99</td><td>4.07</td><td>5205</td>
+                  <td>182</td><td>0.98</td><td>4.0</td><td>3325</td>
+                </tr>
+                <tr>
+                  <td>Limit fixture</td>
+                  <td>209</td><td>0.99</td><td>3.01</td><td>5937</td>
+                  <td>194</td><td>0.98</td><td>1.87</td><td>2026</td>
+                  <td>177</td><td>0.99</td><td>1.92</td><td>1342</td>
+                </tr>
+                <tr>
+                  <td>Busbar</td>
+                  <td>221</td><td>0.85</td><td>3.91</td><td>9286</td>
+                  <td>187</td><td>0.98</td><td>2.09</td><td>2920</td>
+                  <td>146</td><td>0.99</td><td>2.03</td><td>1327</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span>PAKT project page.</span>
+    </footer>
+
+    <script>
+      (() => {
+        "use strict";
+
+        const blocks = Array.from(document.querySelectorAll("[data-equation-block]"));
+
+        function setOpen(block, open) {
+          const panel = block.querySelector(".equation-popover");
+
+          block.classList.toggle("is-equation-open", open);
+          block.style.overflow = open ? "visible" : "";
+          if (panel) panel.style.display = open ? "block" : "";
+        }
+
+        function closeAll(except = null) {
+          blocks.forEach((block) => {
+            if (block !== except) setOpen(block, false);
+          });
+        }
+
+        blocks.forEach((block) => {
+          block.dataset.equationBound = "true";
+          block.addEventListener("click", (event) => {
+            const target = event.target instanceof Element ? event.target : null;
+            if (!target) return;
+            if (target.closest(".equation-popover")) return;
+            if (block.classList.contains("is-equation-open")) {
+              closeAll();
+              return;
+            }
+            const isFormControl = target.closest("input, select, textarea");
+
+            if (!isFormControl) event.preventDefault();
+            closeAll(block);
+            setOpen(block, true);
+          });
+        });
+
+        document.addEventListener("click", (event) => {
+          const target = event.target instanceof Element ? event.target : null;
+          if (target && target.closest(".equation-popover")) return;
+          if (!target || !target.closest("[data-equation-block]")) closeAll();
+        });
+
+        document.addEventListener("keydown", (event) => {
+          if (event.key === "Escape") closeAll();
+        });
+      })();
+    </script>
+    <script src="app.js?v=reorder-video-results-20260522" defer></script>
+  </body>
+</html>

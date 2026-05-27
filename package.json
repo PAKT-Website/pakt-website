@@ -1,0 +1,9 @@
+{
+  "name": "pakt-project-website",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "node scripts/static_server.js",
+    "check": "node --check app.js && node --check rl_worker.js && node --check scripts/static_server.js"
+  }
+}
